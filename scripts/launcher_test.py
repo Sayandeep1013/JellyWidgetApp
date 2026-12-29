@@ -75,11 +75,25 @@ def pref(key):
     return ElementTree.fromstring(data).find(f"./*[@name='{key}']").get("value")
 
 
+def seek(name):
+    # Some launchers leave the app open after pinning, and place widgets on page 2.
+    for i in range(5):
+        ui=tree()
+        if any(n.get("content-desc")=="Jelly "+name or (name=="Clock" and n.get("resource-id","").endswith(":id/d0")) or (name=="Water" and n.get("content-desc","").startswith("Add glass")) or (name=="Focus" and n.get("content-desc")=="Start focus") for n in ui.iter("node")):
+            return
+        if i:
+            shell("input","swipe","920","1500","170","1500","400")
+        time.sleep(1.1)
+    raise AssertionError("Pinned widget not found on home pages: "+name)
+
+
 def pin(name):
     app()
     click(name)
     click(r"Add( automatically| to home screen)?|Place automatically|Create")
     time.sleep(1.2)
+    home()
+    seek(name)
     screenshot("pin-"+name)
     time.sleep(1)
     print("PINNED",name,flush=True)
@@ -137,17 +151,27 @@ def run():
     click("Jelly only")
     assert pref("clear")=="true"
     home()
+    seek("Water")
+    locate("Undo glass")
+    click("Add glass 0")
+    locate("Add glass 1")
     screenshot("transparent")
     launcher=shell("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.HOME").splitlines()[-1].split("/")[0]
     assert "launcher" in launcher, launcher
     shell("am","force-stop",launcher)
     home()
     time.sleep(2)
+    seek("Water")
+    locate("Add glass 1")
+    click("Undo glass")
+    locate("Add glass 0")
     screenshot("launcher-restarted")
     app()
     click("Restore backgrounds")
     assert pref("clear")=="false"
     home()
+    seek("Water")
+    locate(r"0 / 8.*")
     screenshot("restored")
     assert "problem loading widget" not in (ElementTree.tostring(tree()).decode().lower())
 
