@@ -29,7 +29,12 @@ def tree():
         data = shell("cat", "/sdcard/jelly.xml", check=False)
         if "<hierarchy" in data:
             (OUT / "last.xml").write_text(data)
-            return ElementTree.fromstring(data)
+            root=ElementTree.fromstring(data)
+            nodes=[(a.get('text'),a.get('content-desc'),a.get('resource-id'),a.get('bounds')) for a in (n.attrib for n in root.iter('node')) if a.get('text') or a.get('content-desc') or APP in a.get('resource-id','')]
+            if str(nodes)!=getattr(tree,'prev',''):
+                print('VISIBLE',nodes,flush=True)
+                tree.prev=str(nodes)
+            return root
         time.sleep(1)
     raise AssertionError("No UI hierarchy")
 
@@ -63,12 +68,20 @@ def home():
     time.sleep(1)
 
 
+def pref(key):
+    data=shell("run-as",APP,"cat","shared_prefs/jelly.xml")
+    return ElementTree.fromstring(data).find(f"./*[@name='{key}']").get("value")
+
+
 def pin(name):
     app()
     click(name)
     click(r"Add( automatically| to home screen)?|Place automatically|Create")
     time.sleep(1.2)
     screenshot("pin-"+name)
+    if APP+"/studio.jellico.pocket.Main" in shell("dumpsys","activity","top").split("ACTIVITY ")[-1][:150]:
+        home()
+    print("PINNED",name,flush=True)
     providers = shell("dumpsys","appwidget")
     (OUT/"widgets.txt").write_text(providers)
     assert "Widgets$"+name in providers, providers[-800:]
@@ -85,12 +98,14 @@ def run():
     app()
     screenshot("settings")
     pin("Clock")
-    locate("Stretch clock")
-    click(r"., switch hours")
-    click(r"., show date")
+    click(r".*switch hours.*|.*:id/d0")
+    assert pref("military")=="false"
+    click(r".*show date.*|.*:id/d3")
+    assert int(pref("dateUntil"))>0
     screenshot("date")
     time.sleep(4)
-    click("Stretch clock")
+    click(r".*Stretch clock.*|.*:id/d4")
+    assert "studio.jellico.pocket.Pop" in shell("dumpsys","activity","activities")
     screenshot("floating")
     shell("input","keyevent","BACK")
     pin("Water")
@@ -125,4 +140,6 @@ try:
     run()
 finally:
     screenshot("last")
-    (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))
+    logs=adb("logcat","-d","-t","5000",check=False)
+    (OUT/"logcat.txt").write_bytes(logs)
+    print("\n".join(x for x in logs.decode(errors="replace").splitlines() if re.search(r'AppWidgetHostView|RemoteViews|Error inflating|AndroidRuntime:|FATAL EXCEPTION',x))[-4200:])

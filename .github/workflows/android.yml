@@ -6,6 +6,8 @@ on:
     paths:
       - 'app/**'
       - 'scripts/**'
+      - 'art/**'
+      - '.github/workflows/android.yml'
       - '*.gradle*'
       - 'gradle/**'
   pull_request:

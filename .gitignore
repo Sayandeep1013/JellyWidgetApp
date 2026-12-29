@@ -12,3 +12,5 @@ local.properties
 *.iml
 __pycache__/
 .DS_Store
+.venv/
+reports/

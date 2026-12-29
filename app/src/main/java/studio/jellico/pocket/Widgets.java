@@ -86,7 +86,7 @@ public class Widgets extends AppWidgetProvider {
             for (int j=0;j<4;j++) {
                 v.setImageViewResource(KEYS[j],DIGITS[digits.charAt(j)-'0']);
                 v.setOnClickPendingIntent(KEYS[j],tap(c,j<2?"format":"date"));
-                v.setContentDescription(KEYS[j],digits.charAt(j)+(j<2?", switch hours":", show date"));
+                v.setContentDescription(KEYS[j],(j<2?"Switch hours ":"Show date ")+digits.charAt(j));
             }
             v.setOnClickPendingIntent(R.id.d4,pop);
             v.setContentDescription(R.id.d4,"Stretch clock");
