@@ -1,0 +1,128 @@
+"""End-to-end smoke test on a fresh English-language AOSP/Google APIs AVD."""
+import re
+import subprocess
+import time
+from pathlib import Path
+from xml.etree import ElementTree
+
+APP = "studio.jellico.pocket.preview"
+OUT = Path("reports")
+OUT.mkdir(exist_ok=True)
+
+
+def adb(*args, check=True):
+    return subprocess.run(["adb", *args], check=check, capture_output=True, timeout=45).stdout
+
+
+def shell(*args, check=True):
+    return adb("shell", *args, check=check).decode().strip()
+
+
+def screenshot(name):
+    (OUT / (name+".png")).write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def tree():
+    for _ in range(4):
+        shell("rm", "-f", "/sdcard/jelly.xml")
+        shell("uiautomator", "dump", "/sdcard/jelly.xml", check=False)
+        data = shell("cat", "/sdcard/jelly.xml", check=False)
+        if "<hierarchy" in data:
+            (OUT / "last.xml").write_text(data)
+            return ElementTree.fromstring(data)
+        time.sleep(1)
+    raise AssertionError("No UI hierarchy")
+
+
+def locate(pattern, tries=4):
+    for _ in range(tries):
+        for node in tree().iter("node"):
+            attrs = node.attrib
+            if any(re.fullmatch(pattern, attrs.get(k,""), re.I) for k in ("text", "content-desc", "resource-id")):
+                return [int(x) for x in re.findall(r"\d+", attrs["bounds"])]
+        time.sleep(.7)
+    raise AssertionError("Missing UI: "+pattern)
+
+
+def click(pattern):
+    x,y,r,b = locate(pattern)
+    shell("input", "tap", str((x+r)//2), str((y+b)//2))
+    time.sleep(.8)
+
+
+def app():
+    shell("am", "start", "-W", "-n", APP+"/studio.jellico.pocket.Main")
+    time.sleep(.9)
+    width, height = map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
+    shell("input","swipe",str(width//2),str(int(height*.93)),str(width//2),str(height//4),"400")
+    time.sleep(.7)
+
+
+def home():
+    shell("input", "keyevent", "HOME")
+    time.sleep(1)
+
+
+def pin(name):
+    app()
+    click(name)
+    click(r"Add( automatically| to home screen)?|Place automatically|Create")
+    time.sleep(1.2)
+    screenshot("pin-"+name)
+    providers = shell("dumpsys","appwidget")
+    (OUT/"widgets.txt").write_text(providers)
+    assert "Widgets$"+name in providers, providers[-800:]
+
+
+def run():
+    adb("install", "-r", str(next(Path("apk").glob("*.apk"))))
+    shell("input","keyevent","KEYCODE_WAKEUP")
+    shell("wm","dismiss-keyguard",check=False)
+    shell("settings","put","system","screen_off_timeout","900000")
+    if int(shell("getprop","ro.build.version.sdk")) >= 31:
+        shell("appops","set",APP,"SCHEDULE_EXACT_ALARM","allow")
+    home()
+    app()
+    screenshot("settings")
+    pin("Clock")
+    locate("Stretch clock")
+    click(r"., switch hours")
+    click(r"., show date")
+    screenshot("date")
+    time.sleep(4)
+    click("Stretch clock")
+    screenshot("floating")
+    shell("input","keyevent","BACK")
+    pin("Water")
+    click("Add glass 0")
+    locate("Add glass 1")
+    click("Undo glass")
+    locate("Add glass 0")
+    pin("Focus")
+    click("Start focus")
+    locate("Pause focus")
+    click("Pause focus")
+    locate("Start focus")
+    screenshot("solid")
+    app()
+    click("Jelly only")
+    home()
+    screenshot("transparent")
+    launcher=shell("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.HOME").splitlines()[-1].split("/")[0]
+    assert "launcher" in launcher, launcher
+    shell("am","force-stop",launcher)
+    home()
+    time.sleep(2)
+    screenshot("launcher-restarted")
+    app()
+    click("Restore backgrounds")
+    home()
+    screenshot("restored")
+    assert "problem loading widget" not in (ElementTree.tostring(tree()).decode().lower())
+
+
+try:
+    run()
+finally:
+    screenshot("last")
+    (OUT/"logcat.txt").write_bytes(adb("logcat","-d","-t","1500",check=False))
