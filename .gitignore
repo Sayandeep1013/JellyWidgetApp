@@ -14,3 +14,8 @@ __pycache__/
 .DS_Store
 .venv/
 reports/
+*.pfx
+*.key
+*.pass
+signing/*.p12
+signed/
