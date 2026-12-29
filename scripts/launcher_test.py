@@ -43,6 +43,8 @@ def locate(pattern, tries=4):
     for _ in range(tries):
         for node in tree().iter("node"):
             attrs = node.attrib
+            if pattern.startswith("Add(") and attrs.get("clickable")!="true":
+                continue
             if any(re.fullmatch(pattern, attrs.get(k,""), re.I) for k in ("text", "content-desc", "resource-id")):
                 return [int(x) for x in re.findall(r"\d+", attrs["bounds"])]
         time.sleep(.7)
@@ -79,12 +81,12 @@ def pin(name):
     click(r"Add( automatically| to home screen)?|Place automatically|Create")
     time.sleep(1.2)
     screenshot("pin-"+name)
-    if APP+"/studio.jellico.pocket.Main" in shell("dumpsys","activity","top").split("ACTIVITY ")[-1][:150]:
-        home()
+    time.sleep(1)
     print("PINNED",name,flush=True)
     providers = shell("dumpsys","appwidget")
     (OUT/"widgets.txt").write_text(providers)
     assert "Widgets$"+name in providers, providers[-800:]
+    print("WIDGETS", [x for x in providers.splitlines() if APP in x][:10])
 
 
 def run():
@@ -93,9 +95,21 @@ def run():
     shell("wm","dismiss-keyguard",check=False)
     shell("settings","put","system","screen_off_timeout","900000")
     if int(shell("getprop","ro.build.version.sdk")) >= 31:
-        shell("appops","set",APP,"SCHEDULE_EXACT_ALARM","allow")
+        shell("cmd","appops","set","--uid",APP,"SCHEDULE_EXACT_ALARM","allow")
+        shell("am","force-stop",APP)
+        print(shell("cmd","appops","get","--uid",APP,"SCHEDULE_EXACT_ALARM"))
     home()
     app()
+    if any(a.get("text")=="Enable live jelly digits" for a in tree().iter("node")):
+        click("Enable live jelly digits")
+        for a in tree().iter("node"):
+            if "Switch" in a.get("class","") and a.get("checked")=="false":
+                l,t,r,b=[int(x) for x in re.findall(r"\d+",a.get("bounds"))]
+                shell("input","tap",str((l+r)//2),str((t+b)//2))
+                time.sleep(1)
+                break
+        shell("input","keyevent","BACK")
+        app()
     screenshot("settings")
     pin("Clock")
     click(r".*switch hours.*|.*:id/d0")
@@ -121,6 +135,7 @@ def run():
     screenshot("solid")
     app()
     click("Jelly only")
+    assert pref("clear")=="true"
     home()
     screenshot("transparent")
     launcher=shell("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.HOME").splitlines()[-1].split("/")[0]
@@ -131,6 +146,7 @@ def run():
     screenshot("launcher-restarted")
     app()
     click("Restore backgrounds")
+    assert pref("clear")=="false"
     home()
     screenshot("restored")
     assert "problem loading widget" not in (ElementTree.tostring(tree()).decode().lower())
