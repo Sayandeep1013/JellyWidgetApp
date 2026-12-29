@@ -5,7 +5,8 @@ import time
 from pathlib import Path
 from xml.etree import ElementTree
 
-APP = "studio.jellico.pocket.preview"
+import os
+APP = os.environ.get("JELLY_PACKAGE","studio.jellico.widgets.preview")
 OUT = Path("reports")
 OUT.mkdir(exist_ok=True)
 
@@ -60,6 +61,8 @@ def click(pattern):
 def app():
     shell("am", "start", "-W", "-n", APP+"/studio.jellico.pocket.Main")
     time.sleep(.9)
+    if not (OUT/"app.png").exists():
+        screenshot("app")
     width, height = map(int,re.findall(r"(\d+)x(\d+)",shell("wm","size"))[-1])
     shell("input","swipe",str(width//2),str(int(height*.93)),str(width//2),str(height//4),"400")
     time.sleep(.7)
@@ -127,9 +130,11 @@ def run():
     screenshot("settings")
     pin("Clock")
     click(r".*switch hours.*|.*:id/d0")
-    assert pref("military")=="false"
+    if APP.endswith(".preview"):
+        assert pref("military")=="false"
     click(r".*show date.*|.*:id/d3")
-    assert int(pref("dateUntil"))>0
+    if APP.endswith(".preview"):
+        assert int(pref("dateUntil"))>0
     screenshot("date")
     time.sleep(4)
     click(r".*Stretch clock.*|.*:id/d4")
@@ -149,12 +154,15 @@ def run():
     screenshot("solid")
     app()
     click("Jelly only")
-    assert pref("clear")=="true"
+    locate("Restore backgrounds")
+    if APP.endswith(".preview"):
+        assert pref("clear")=="true"
     home()
     seek("Water")
     locate("Undo glass")
     click("Add glass 0")
     locate("Add glass 1")
+    locate(r".*:id/badge")
     screenshot("transparent")
     launcher=shell("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.HOME").splitlines()[-1].split("/")[0]
     assert "launcher" in launcher, launcher
@@ -165,13 +173,17 @@ def run():
     locate("Add glass 1")
     click("Undo glass")
     locate("Add glass 0")
+    locate(r".*:id/badge")
     screenshot("launcher-restarted")
     app()
     click("Restore backgrounds")
-    assert pref("clear")=="false"
+    locate("Jelly only")
+    if APP.endswith(".preview"):
+        assert pref("clear")=="false"
     home()
     seek("Water")
     locate(r"0 / 8.*")
+    locate(r".*:id/value")
     screenshot("restored")
     assert "problem loading widget" not in (ElementTree.tostring(tree()).decode().lower())
 

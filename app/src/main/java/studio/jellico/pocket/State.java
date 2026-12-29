@@ -6,8 +6,10 @@ import java.util.Locale;
 
 /** All actions are serialized on the main thread. Time is injected in tests. */
 final class State {
+    static final int FOCUS_SECONDS = 25 * 60;
+    static final int TARGET = 8;
     int glasses;
-    int seconds = 1500;
+    int seconds = FOCUS_SECONDS;
     long end;
     long dateUntil;
     boolean clear;
@@ -19,6 +21,8 @@ final class State {
             day = today;
             glasses = 0;
         }
+        if (dateUntil - now > 3500 || now >= dateUntil) dateUntil = 0;
+        if (end > now + FOCUS_SECONDS*1000L) end = now + FOCUS_SECONDS*1000L;
         if (end > 0) {
             seconds = (int)Math.max(0, (end - now + 999) / 1000);
             if (seconds == 0) end = 0;
@@ -28,11 +32,11 @@ final class State {
     void handle(String action, long now, String today) {
         advance(now, today);
         switch (action) {
-            case "add": glasses = Math.min(8, glasses+1); break;
+            case "add": glasses = Math.min(TARGET, glasses+1); break;
             case "undo": glasses = Math.max(0, glasses-1); break;
-            case "reset": end = 0; seconds = 1500; break;
+            case "reset": end = 0; seconds = FOCUS_SECONDS; break;
             case "toggle":
-                if (seconds == 0) seconds = 1500;
+                if (seconds == 0) seconds = FOCUS_SECONDS;
                 end = end > 0 ? 0 : now + seconds*1000L;
                 break;
             case "format": military = !military; dateUntil = 0; break;

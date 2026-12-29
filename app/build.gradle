@@ -4,14 +4,18 @@ android {
     namespace 'studio.jellico.pocket'
     compileSdk 35
     defaultConfig {
-        applicationId 'studio.jellico.pocket'
+        applicationId 'studio.jellico.widgets'
         minSdk 26
         targetSdk 35
         versionCode 3
         versionName '0.3'
     }
     buildTypes {
-        debug { applicationIdSuffix '.preview' }
+        debug {
+            applicationIdSuffix '.preview'
+            resValue 'string', 'app_name', 'Jelly Preview'
+        }
+        release { resValue 'string', 'app_name', 'Jelly Widgets' }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

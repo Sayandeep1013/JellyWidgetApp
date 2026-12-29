@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.view.*;
-import android.widget.FrameLayout;
+
 import java.util.*;
 
 /** Native preview with independent damped motion for each digit. */
@@ -17,6 +17,7 @@ public class JellyView extends View {
     private float x0,y0,tx,ty;
     private int finger=-1;
     private long last,started;
+    private boolean launching;
     private boolean dragged;
     private State state;
 
@@ -51,6 +52,7 @@ public class JellyView extends View {
     }
     @Override public boolean performClick(){
         started=SystemClock.uptimeMillis();
+        launching=kind==1 && state.end==0;
         invalidate();
         return super.performClick();
     }
@@ -99,9 +101,12 @@ public class JellyView extends View {
             boolean water=kind==2;
             if(water&&!state.clear){
                 float level=h*(.91f-.102f*state.glasses);
+                if(started>0 && t<1.15f && state.glasses>0)
+                    level+=h*.102f*(float)(Math.exp(-6*t)*Math.cos(6*t));
                 Path path=new Path();path.moveTo(0,h);
                 for(int i=0;i<=96;i++){
                     double u=i/96.,r=Math.abs(u-.5)-.8*t;
+                    double reflected=1-Math.abs(u-.5)-.8*t;
                     double y=level+h*(.019*Math.sin(6.28*u+state.glasses)-.13*Math.exp(-r*r*90-2.8*t)*Math.cos(25*r));
                     path.lineTo((float)(u*w),(float)y);
                 }
@@ -110,9 +115,9 @@ public class JellyView extends View {
                 g.drawPath(path,paint);paint.setShader(null);
             }
             float lift=0;
-            if(t<1.15f){
+            if(started>0 && t<1.15f){
                 moving=true;
-                if(!water&&state.end>0)lift=t<.5?-4*t*t:(float)Math.pow((1.15-t)/.65,3);
+                if(launching)lift=t<.5?-4*t*t:(float)Math.pow((1.15-t)/.65,3);
                 else lift=(float)(.16*Math.cos(t*13)*Math.exp(-4*t));
             }
             sprite(g,water?R.drawable.drop:R.drawable.rocket,0,w*.5f,h*(.405f+lift),w*.81f,h*.77f);

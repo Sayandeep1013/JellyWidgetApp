@@ -96,6 +96,7 @@ public class Widgets extends AppWidgetProvider {
             v.setCharSequence(R.id.time,"setFormat24Hour",fmt);
             v.setOnClickPendingIntent(R.id.time,tap(c,"format"));
             v.setOnClickPendingIntent(R.id.orb,pop);
+            v.setContentDescription(R.id.orb,"Stretch clock");
         }
     }
 
@@ -183,8 +184,15 @@ public class Widgets extends AppWidgetProvider {
         }
         if(clockOnly)return;
         AlarmManager alarm=c.getSystemService(AlarmManager.class);
-        if(s.end>0)alarm.setAndAllowWhileIdle(AlarmManager.RTC,s.end,tap(c,"finish"));
-        else alarm.cancel(tap(c,"finish"));
+        if(s.end>0){
+            PendingIntent finish=tap(c,"finish");
+            try {
+                if(precise(c)) alarm.setExact(AlarmManager.RTC,s.end,finish);
+                else alarm.set(AlarmManager.RTC,s.end,finish);
+            } catch(SecurityException revoked) {
+                alarm.set(AlarmManager.RTC,s.end,finish);
+            }
+        } else alarm.cancel(tap(c,"finish"));
         if(m.getAppWidgetIds(new ComponentName(c,Water.class)).length>0){
             long midnight=LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
             alarm.set(AlarmManager.RTC,midnight,tap(c,"day"));
@@ -194,6 +202,7 @@ public class Widgets extends AppWidgetProvider {
     @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){update(c,false);}
     @Override public void onDisabled(Context c){
         if(this instanceof Clock)minute(c,false);
+        if(this instanceof Focus)c.getSystemService(AlarmManager.class).cancel(tap(c,"finish"));
         if(this instanceof Water)c.getSystemService(AlarmManager.class).cancel(tap(c,"day"));
     }
 }

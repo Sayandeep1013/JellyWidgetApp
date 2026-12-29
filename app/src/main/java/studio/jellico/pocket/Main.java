@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.*;
 import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
@@ -26,9 +27,20 @@ public class Main extends Activity {
     void action(String op){Widgets.dispatch(this,op);refresh.run();}
     Button button(LinearLayout row,String title,Runnable onTap){
         Button b=new Button(this);
-        b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setTextColor(0xff222222);
+        b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setTextColor(0xff282520);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setPadding(dp(5),0,dp(5),0);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(26));
+        pill.setColor(title.equals("Clock")?0xffffdae6:title.equals("Water")?0xffccecff:
+            title.equals("Focus")?0xffc3f4df:0xffeeeae3);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x22111111),pill,null));
+        b.setStateListAnimator(null);
         b.setOnClickListener(v->onTap.run());
-        row.addView(b,new LinearLayout.LayoutParams(0,dp(55),1));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(47),1);
+        params.setMargins(dp(4),dp(4),dp(4),dp(4));
+        row.addView(b,params);
         return b;
     }
     LinearLayout row(LinearLayout root){
@@ -45,7 +57,7 @@ public class Main extends Activity {
     void pin(int i){
         AppWidgetManager am=AppWidgetManager.getInstance(this);
         if(!am.isRequestPinAppWidgetSupported()||!am.requestPinAppWidget(new ComponentName(this,Widgets.TYPES[i]),null,null))
-            Toast.makeText(this,"Long press the home screen and choose Widgets → Jelly Preview",Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"Long press the home screen and choose Widgets → "+getString(R.string.app_name),Toast.LENGTH_LONG).show();
     }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
@@ -55,7 +67,7 @@ public class Main extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14),dp(32),dp(14),dp(44));
         scroll.addView(root);setContentView(scroll);
-        copy(root,"Jelly widgets",28);
+        copy(root,"Jelly Widgets",28);
         LinearLayout clock=row(root),pair=row(root);
         int width=Math.min(getResources().getDisplayMetrics().widthPixels,dp(520));
         for(int j=0;j<3;j++){
@@ -79,8 +91,8 @@ public class Main extends Activity {
                     android.net.Uri.parse("package:"+getPackageName())));
             }catch(ActivityNotFoundException e){Toast.makeText(this,"Open Alarms & reminders in Settings",Toast.LENGTH_LONG).show();}
         });
-        copy(root,"Allow Alarms & reminders for minute updates. Tap hours for 12/24 h, minutes for the date, and the pink jelly for a stretchable clock. Without access the clock uses Android time.",15);
-        copy(root,"Tap the rocket to start or pause. During focus the widget shows its finish time. Tap the drop to log water. In Jelly only, tap the small digits to reset or the dots to undo.",15);
+        copy(root,"On your home screen, tap the hours for 12/24 h or the minutes for the date. Tap the pink jelly to stretch the clock. Live digits use Alarms & reminders.",15);
+        copy(root,"Tap the rocket to start or pause a 25-minute session. Tap the drop for a glass of water. In Jelly only, tap the small numbers to reset or the dots to undo.",15);
     }
     @Override protected void onResume(){super.onResume();Widgets.update(this,false);refresh.run();}
     @Override protected void onPause(){handler.removeCallbacks(refresh);super.onPause();}

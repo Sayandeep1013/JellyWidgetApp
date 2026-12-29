@@ -35,7 +35,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r art/requirements.txt
-      - run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:assembleRelease :app:testReleaseUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-inputs
+          path: |
+            app/build/outputs/apk/release/*unsigned.apk
+            app/build/art/res/drawable-nodpi/orb.png
+            app/build/reports/tests
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: Jelly-Widgets-debug
@@ -75,3 +83,32 @@ jobs:
         with:
           name: launcher-api-${{ matrix.api }}
           path: reports/
+  screenshots:
+    needs: launcher
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher-api-35
+          path: captures
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-inputs
+          path: inputs
+      - name: Save actual Pixel emulator screenshots
+        run: |
+          mkdir -p docs/images
+          cp inputs/art/res/drawable-nodpi/orb.png docs/images/icon.png
+          for name in app solid transparent floating; do
+            cp "captures/$name.png" "docs/images/$name.png"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/images
+          git diff --cached --quiet || git commit -m "Capture app and widget screens on Android 15"
+          git push origin HEAD:main
