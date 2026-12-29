@@ -1,0 +1,17 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+    <LinearLayout android:id="@+id/plain" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center">
+        <TextClock android:id="@+id/time" android:layout_width="0dp" android:layout_weight="2" android:layout_height="match_parent"
+            android:format24Hour="HH:mm" android:format12Hour="hh:mm" android:textColor="#d50049" android:fontFamily="sans-serif-black"
+            android:gravity="center" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="19sp" android:autoSizeMaxTextSize="64sp"/>
+        <ImageView android:id="@+id/orb" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:src="@drawable/orb"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/digits" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+        <ImageView android:id="@+id/d0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:src="@drawable/touch_digit0"/>
+        <ImageView android:id="@+id/d1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:src="@drawable/touch_digit0"/>
+        <ImageView android:id="@+id/d4" android:layout_width="0dp" android:layout_weight="0.57" android:layout_height="match_parent" android:src="@drawable/orb"/>
+        <ImageView android:id="@+id/d2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:src="@drawable/touch_digit0"/>
+        <ImageView android:id="@+id/d3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:src="@drawable/touch_digit0"/>
+    </LinearLayout>
+</FrameLayout>

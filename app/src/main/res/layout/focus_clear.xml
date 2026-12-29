@@ -1,0 +1,12 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+    <ImageView android:id="@+id/wave" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+    <ImageView android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_marginBottom="30dp" android:src="@drawable/touch_rocket" android:scaleType="fitCenter"/>
+    <TextView android:id="@+id/value" android:layout_width="match_parent" android:layout_height="36dp" android:layout_gravity="bottom"
+        android:text="▶  25:00" android:gravity="center" android:textColor="#083840" android:textSize="16sp" android:textStyle="bold"/>
+    <ImageView android:id="@+id/badge" android:layout_width="match_parent" android:layout_height="34dp" android:layout_gravity="bottom" android:visibility="gone"/>
+    <TextView android:id="@+id/undo" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="top|end"
+        android:text="↶" android:textSize="22sp" android:gravity="center" android:textColor="#083840"/>
+</FrameLayout>
